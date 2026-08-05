@@ -1,7 +1,7 @@
 const axios = require('axios');
 
 // Bearer token publik x.com web client (di-hardcode dulu buat debug 401)
-const BEARER = 'AAAAAAAAAAAAAAAAAAAAANRILgAAAAAnwIzUejRCOuH5E6I8xnZz4puTs%3D1Zv7ttfk8LF81IUq16cHjhLTvJu4FA33AGWWjCpTnA';
+const BEARER = 'AAAAAAAAAAAAAAAAAAAAANRILgAAAAAAnNwIzUejRCOuH5E6I8xnZz4puTs=1Zv7ttfk8LF81IUq16cHjhLTvJu4FA33AGWWjCpTnA';
 
 async function testSession(account) {
   const cookie = `auth_token=${account.authToken}; ct0=${account.ct0}`;
