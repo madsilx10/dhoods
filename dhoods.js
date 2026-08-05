@@ -118,21 +118,108 @@ function loadAccounts(filePath) {
   });
 }
 
-module.exports = { connectX, startXLogin, loadAccounts, testSession };
+/**
+ * Baca wallet.txt, 1 wallet per baris, urut sejajar sama akun.txt
+ */
+function loadWallets(filePath) {
+  const fs = require('fs');
+  const raw = fs.readFileSync(filePath, 'utf-8');
+  return raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+}
+
+/**
+ * Generate quoteLink kayak https://x.com/{xHandle}/status/{19 digit random}?s=20
+ */
+function buildQuoteLink(xHandle) {
+  let id = String(Math.floor(Math.random() * 9) + 1); // digit pertama 1-9
+  for (let i = 0; i < 18; i++) id += Math.floor(Math.random() * 10);
+  return `https://x.com/${xHandle}/status/${id}?s=20`;
+}
+
+/**
+ * Submit task join (wallet + quote tweet) ke darkhoodsnft
+ */
+async function joinTask(baseUrl, wallet, xHandle) {
+  const res = await axios.post(
+    `${baseUrl}/api/join`,
+    {
+      wallet,
+      xUsername: xHandle,
+      quoteLink: buildQuoteLink(xHandle),
+    },
+    {
+      headers: {
+        'Content-Type': 'application/json',
+        Origin: baseUrl,
+        Referer: `${baseUrl}/join`,
+      },
+    }
+  );
+  return res.data;
+}
+
+module.exports = { connectX, startXLogin, loadAccounts, loadWallets, joinTask, buildQuoteLink, testSession };
+
+function ask(question) {
+  const readline = require('readline').createInterface({ input: process.stdin, output: process.stdout });
+  return new Promise(resolve => readline.question(question, ans => { readline.close(); resolve(ans.trim()); }));
+}
+
+function sleep(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+function randomDelay(minSec, maxSec) {
+  return Math.floor(Math.random() * (maxSec - minSec + 1) + minSec) * 1000;
+}
+
+async function processOne(baseUrl, account, wallet, idx) {
+  const tag = account.authToken.slice(0, 8);
+  try {
+    const params = await startXLogin(baseUrl);
+    const location = await connectX(account, params);
+    const xHandle = new URL(location, baseUrl).searchParams.get('xHandle');
+
+    const result = await joinTask(baseUrl, wallet, xHandle);
+    console.log(`[${idx}] ${tag} (@${xHandle}) -> OK:`, result);
+  } catch (e) {
+    console.log(`[${idx}] ${tag} -> GAGAL:`, e.response?.status, e.response?.data || e.message);
+  }
+}
 
 if (require.main === module) {
   (async () => {
+    const baseUrl = 'https://darkhoodsnft.xyz';
     const accounts = loadAccounts('./akun.txt');
-    console.log(`Total akun: ${accounts.length}`);
+    const wallets = loadWallets('./wallet.txt');
+    console.log(`Total akun: ${accounts.length}, total wallet: ${wallets.length}`);
 
-    for (const account of accounts) {
-      try {
-        await testSession(account);
-        const params = await startXLogin('https://darkhoodsnft.xyz');
-        const result = await connectX(account, params);
-        console.log(account.authToken.slice(0, 8), '-> OK:', result);
-      } catch (e) {
-        console.log(account.authToken.slice(0, 8), '-> GAGAL:', e.response?.status, e.response?.data || e.message);
+    console.log('\nPilih mode:\n1. Satu akun\n2. Semua akun\n3. Dari akun ke-X sampai akhir\n');
+    const mode = await ask('Pilih (1/2/3): ');
+
+    let start = 0;
+    let end = accounts.length - 1;
+
+    if (mode === '1') {
+      const idx = parseInt(await ask(`Nomor akun (1-${accounts.length}): `), 10) - 1;
+      start = end = idx;
+    } else if (mode === '3') {
+      const idx = parseInt(await ask(`Mulai dari akun ke berapa (1-${accounts.length}): `), 10) - 1;
+      start = idx;
+    }
+    // mode '2' atau default: start=0, end=accounts.length-1 (semua akun)
+
+    for (let i = start; i <= end; i++) {
+      if (!accounts[i] || !wallets[i]) {
+        console.log(`[${i + 1}] SKIP: akun/wallet index ${i + 1} gak ada`);
+        continue;
+      }
+      await processOne(baseUrl, accounts[i], wallets[i], i + 1);
+
+      if (i < end) {
+        const delay = randomDelay(5, 10);
+        console.log(`  ...jeda ${delay / 1000}s`);
+        await sleep(delay);
       }
     }
   })();
