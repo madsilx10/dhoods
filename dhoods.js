@@ -100,17 +100,20 @@ function loadAccounts(filePath) {
 
 module.exports = { connectX, startXLogin, loadAccounts };
 
-// contoh pakai multi akun:
-// (async () => {
-//   const accounts = loadAccounts('./akun.txt');
-//   for (const account of accounts) {
-//     try {
-//       const params = await startXLogin('https://darkhoodsnft.xyz');
-//       const result = await connectX(account, params);
-//       console.log(account.authToken.slice(0, 8), '->', result);
-//     } catch (e) {
-//       console.log(account.authToken.slice(0, 8), 'GAGAL:', e.message);
-//     }
-//   }
-// })();
+if (require.main === module) {
+  (async () => {
+    const accounts = loadAccounts('./akun.txt');
+    console.log(`Total akun: ${accounts.length}`);
+
+    for (const account of accounts) {
+      try {
+        const params = await startXLogin('https://darkhoodsnft.xyz');
+        const result = await connectX(account, params);
+        console.log(account.authToken.slice(0, 8), '-> OK:', result);
+      } catch (e) {
+        console.log(account.authToken.slice(0, 8), '-> GAGAL:', e.response?.status, e.response?.data || e.message);
+      }
+    }
+  })();
+}
 
