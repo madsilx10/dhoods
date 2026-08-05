@@ -3,6 +3,22 @@ const axios = require('axios');
 // Bearer token publik x.com web client (di-hardcode dulu buat debug 401)
 const BEARER = 'AAAAAAAAAAAAAAAAAAAAANRILgAAAAAnwIzUejRCOuH5E6I8xnZz4puTs%3D1Zv7ttfk8LF81IUq16cHjhLTvJu4FA33AGWWjCpTnA';
 
+async function testSession(account) {
+  const cookie = `auth_token=${account.authToken}; ct0=${account.ct0}`;
+  const res = await axios.get('https://x.com/i/api/1.1/account/verify_credentials.json', {
+    headers: {
+      Authorization: `Bearer ${BEARER}`,
+      Cookie: cookie,
+      'X-Csrf-Token': account.ct0,
+      'X-Twitter-Active-User': 'yes',
+      'X-Twitter-Auth-Type': 'OAuth2Session',
+      'User-Agent': 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Mobile Safari/537.36',
+    },
+    validateStatus: () => true,
+  });
+  console.log('Test session:', res.status, res.data.screen_name || res.data);
+}
+
 /**
  * Step 0: hit /api/auth/x/login, tangkep Set-Cookie (state+verifier) & parse redirect_uri buat dapet params PKCE
  */
@@ -102,7 +118,7 @@ function loadAccounts(filePath) {
   });
 }
 
-module.exports = { connectX, startXLogin, loadAccounts };
+module.exports = { connectX, startXLogin, loadAccounts, testSession };
 
 if (require.main === module) {
   (async () => {
@@ -111,6 +127,7 @@ if (require.main === module) {
 
     for (const account of accounts) {
       try {
+        await testSession(account);
         const params = await startXLogin('https://darkhoodsnft.xyz');
         const result = await connectX(account, params);
         console.log(account.authToken.slice(0, 8), '-> OK:', result);
