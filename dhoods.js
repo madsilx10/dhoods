@@ -3,11 +3,17 @@ const axios = require('axios');
 let bearerCache = null;
 async function getBearer() {
   if (bearerCache) return bearerCache;
-  const home = await axios.get('https://x.com/');
-  const srcMatch = home.data.match(/https:\/\/abs\.twimg\.com\/responsive-web\/[^"']*main\.[a-f0-9]+\.js/);
+
+  const browserHeaders = {
+    'User-Agent': 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Mobile Safari/537.36',
+    Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
+  };
+
+  const home = await axios.get('https://x.com/', { headers: browserHeaders });
+  const srcMatch = home.data.match(/https:\/\/abs\.twimg\.com\/responsive-web\/[^"'\s]*main\.[a-f0-9]+\.js/);
   if (!srcMatch) throw new Error('Gagal nemu src main.js di homepage x.com');
 
-  const js = await axios.get(srcMatch[0]);
+  const js = await axios.get(srcMatch[0], { headers: browserHeaders });
   const bearerMatch = js.data.match(/AAAAAAAAAAAAAAAAAAAAA[a-zA-Z0-9%]{60,}/);
   if (!bearerMatch) throw new Error('Gagal nemu bearer token di main.js');
 
