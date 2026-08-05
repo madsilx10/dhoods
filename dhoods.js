@@ -1,25 +1,7 @@
 const axios = require('axios');
 
-let bearerCache = null;
-async function getBearer() {
-  if (bearerCache) return bearerCache;
-
-  const browserHeaders = {
-    'User-Agent': 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Mobile Safari/537.36',
-    Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8',
-  };
-
-  const home = await axios.get('https://x.com/', { headers: browserHeaders });
-  const srcMatch = home.data.match(/https:\/\/abs\.twimg\.com\/responsive-web\/[^"'\s]*main\.[a-f0-9]+\.js/);
-  if (!srcMatch) throw new Error('Gagal nemu src main.js di homepage x.com');
-
-  const js = await axios.get(srcMatch[0], { headers: browserHeaders });
-  const bearerMatch = js.data.match(/AAAAAAAAAAAAAAAAAAAAA[a-zA-Z0-9%]{60,}/);
-  if (!bearerMatch) throw new Error('Gagal nemu bearer token di main.js');
-
-  bearerCache = bearerMatch[0];
-  return bearerCache;
-}
+// Bearer token publik x.com web client (di-hardcode dulu buat debug 401)
+const BEARER = 'AAAAAAAAAAAAAAAAAAAAANRILgAAAAAnwIzUejRCOuH5E6I8xnZz4puTs%3D1Zv7ttfk8LF81IUq16cHjhLTvJu4FA33AGWWjCpTnA';
 
 /**
  * Step 0: hit /api/auth/x/login, tangkep Set-Cookie (state+verifier) & parse redirect_uri buat dapet params PKCE
@@ -50,7 +32,6 @@ async function startXLogin(baseUrl) {
  * params  = { clientId, redirectUri, scope, state, codeChallenge, codeVerifier } <- hasil dari startXLogin()
  */
 async function connectX(account, params) {
-  const bearer = await getBearer();
   const cookie = `auth_token=${account.authToken}; ct0=${account.ct0}`;
 
   const query = new URLSearchParams({
@@ -65,7 +46,7 @@ async function connectX(account, params) {
 
   const authPath = '/i/api/2/oauth2/authorize';
   const headers = {
-    Authorization: `Bearer ${bearer}`,
+    Authorization: `Bearer ${BEARER}`,
     Cookie: cookie,
     'X-Csrf-Token': account.ct0,
     'Content-Type': 'application/x-www-form-urlencoded',
