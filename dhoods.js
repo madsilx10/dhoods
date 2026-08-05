@@ -48,8 +48,13 @@ async function connectX(account, params) {
   const headers = {
     Authorization: `Bearer ${BEARER}`,
     Cookie: cookie,
-    'X-Csrf-Token': account.ct0,
     'Content-Type': 'application/x-www-form-urlencoded',
+    'X-Csrf-Token': account.ct0,
+    'X-Twitter-Active-User': 'yes',
+    'X-Twitter-Auth-Type': 'OAuth2Session',
+    'X-Twitter-Client-Language': 'id',
+    'User-Agent': 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Mobile Safari/537.36',
+    Referer: 'https://x.com/i/oauth2/authorize',
   };
 
   // Step 1: GET authorize -> dapet "code" (challenge code, bukan final code)
